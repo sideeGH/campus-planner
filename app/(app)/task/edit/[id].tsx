@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import TaskForm from '../../../src/components/task/TaskForm';
-import NotFoundView from '../../../src/components/ui/NotFoundView';
-import Screen from '../../../src/components/ui/Screen';
-import { useTasks } from '../../../src/hooks/useTasks';
-import { CreateTaskInput } from '../../../src/types/task';
+import TaskForm from '../../../../src/components/task/TaskForm';
+import NotFoundView from '../../../../src/components/ui/NotFoundView';
+import Screen from '../../../../src/components/ui/Screen';
+import { useTasks } from '../../../../src/hooks/useTasks';
+import { CreateTaskInput } from '../../../../src/types/task';
 
 export default function EditTaskScreen() {
   const { id } = useLocalSearchParams<{id: string}>();

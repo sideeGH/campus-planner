@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import AppButton from '../../src/components/ui/AppButton';
-import NotFoundView from '../../src/components/ui/NotFoundView';
-import Screen from '../../src/components/ui/Screen';
-import { useTasks } from '../../src/hooks/useTasks';
-import { useTheme } from '../../src/context/ThemeContext';
-import { spacing } from '../../src/theme/spacing';
-import { PRIORITY_LABELS, STATUS_LABELS } from '../../src/types/task';
+import AppButton from '../../../src/components/ui/AppButton';
+import NotFoundView from '../../../src/components/ui/NotFoundView';
+import Screen from '../../../src/components/ui/Screen';
+import { useTasks } from '../../../src/hooks/useTasks';
+import { useTheme } from '../../../src/context/ThemeContext';
+import { spacing } from '../../../src/theme/spacing';
+import { PRIORITY_LABELS, STATUS_LABELS } from '../../../src/types/task';
 
 export default function TaskDetailsScreen() {
   const { id } = useLocalSearchParams<{id: string}>();

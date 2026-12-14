@@ -1,9 +1,10 @@
 import { View, Text, StyleSheet } from 'react-native';
-import AppButton from '../src/components/ui/AppButton';
-import Screen from '../src/components/ui/Screen';
-import { useTheme } from '../src/context/ThemeContext';
-import { spacing } from '../src/theme/spacing';
-import { ThemeName } from '../src/types/theme';
+import AppButton from '../../src/components/ui/AppButton';
+import Screen from '../../src/components/ui/Screen';
+import { useAuth } from '../../src/auth/AuthContext';
+import { useTheme } from '../../src/context/ThemeContext';
+import { spacing } from '../../src/theme/spacing';
+import { ThemeName } from '../../src/types/theme';
 
 const OPTIONS: { value: ThemeName; label: string }[] = [
   { value: 'light', label: 'Светлая' },
@@ -12,6 +13,7 @@ const OPTIONS: { value: ThemeName; label: string }[] = [
 
 export default function SettingsScreen() {
   const { theme, setTheme, colors } = useTheme();
+  const { signOut } = useAuth();
 
   return (
     <Screen>
@@ -30,6 +32,8 @@ export default function SettingsScreen() {
           ))}
         </View>
       </View>
+
+      <AppButton title="Выйти" variant="danger" onPress={signOut} style={styles.logout} />
     </Screen>
   );
 }
@@ -38,5 +42,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: 10, padding: spacing.md },
   title: { fontSize: 18, fontWeight: 'bold', marginBottom: spacing.sm + 4 },
   options: { flexDirection: 'row', flexWrap: 'wrap' },
+  logout: { marginTop: spacing.md },
   option: { marginRight: spacing.sm, marginBottom: spacing.xs },
 });

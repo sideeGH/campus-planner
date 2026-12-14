@@ -1,13 +1,30 @@
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { TasksProvider } from '../src/context/TasksContext';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
 
-function ThemedStack() {
-  const { theme, colors, isLoaded } = useTheme();
+function RootNavigator() {
+  const { theme, isLoaded } = useTheme();
+  const { isAuthenticated, isLoading } = useAuth();
+  const segments = useSegments();
+  const inAuthGroup = segments[0] === '(auth)';
+  const ready = isLoaded && !isLoading;
 
-  if (!isLoaded) {
+  useEffect(() => {
+    if (!ready) return;
+
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/');
+    }
+  }, [ready, isAuthenticated, inAuthGroup]);
+
+  if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#808080' }}>
         <ActivityIndicator size="large" color="#ffffff" />
@@ -18,30 +35,21 @@ function ThemedStack() {
   return (
     <>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.header },
-          headerTintColor: colors.text,
-          headerTitleStyle: { color: colors.text },
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Campus Planner' }} />
-        <Stack.Screen name="task/new" options={{ title: 'Новая задача' }} />
-        <Stack.Screen name="task/[id]" options={{ title: 'Детали задачи' }} />
-        <Stack.Screen name="task/edit/[id]" options={{ title: 'Редактирование' }} />
-        <Stack.Screen name="settings" options={{ title: 'Настройки' }} />
-      </Stack>
+      <Stack screenOptions={{ headerShown: false }} />
     </>
   );
 }
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <TasksProvider>
-        <ThemedStack />
-      </TasksProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <AuthProvider>
+          <TasksProvider>
+            <RootNavigator />
+          </TasksProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
