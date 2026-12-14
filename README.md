@@ -61,13 +61,3 @@ src/
   components/        UI-компоненты и карточка задачи
   context/ theme/ types/ utils/ storage/
 ```
-
-## Скриншоты
-
-Скриншоты лежат в `docs/screenshots/`:
-
-![Вход](docs/screenshots/login.png)
-![Список](docs/screenshots/list.png)
-![Детали](docs/screenshots/details.png)
-![Свайп](docs/screenshots/swipe.png)
-![Тёмная тема](docs/screenshots/dark.png)
