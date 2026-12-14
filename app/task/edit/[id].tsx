@@ -3,11 +3,10 @@ import TaskForm from '../../../src/components/task/TaskForm';
 import NotFoundView from '../../../src/components/ui/NotFoundView';
 import Screen from '../../../src/components/ui/Screen';
 import { useTasks } from '../../../src/hooks/useTasks';
-import { TaskRouteParams } from '../../../src/types/navigation';
 import { CreateTaskInput } from '../../../src/types/task';
 
 export default function EditTaskScreen() {
-  const { id } = useLocalSearchParams<TaskRouteParams>();
+  const { id } = useLocalSearchParams<{id: string}>();
   const { getTaskById, updateTask } = useTasks();
 
   const task = getTaskById(id);

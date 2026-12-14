@@ -6,11 +6,10 @@ import Screen from '../../src/components/ui/Screen';
 import { useTasks } from '../../src/hooks/useTasks';
 import { useTheme } from '../../src/context/ThemeContext';
 import { spacing } from '../../src/theme/spacing';
-import { TaskRouteParams } from '../../src/types/navigation';
 import { PRIORITY_LABELS, STATUS_LABELS } from '../../src/types/task';
 
 export default function TaskDetailsScreen() {
-  const { id } = useLocalSearchParams<TaskRouteParams>();
+  const { id } = useLocalSearchParams<{id: string}>();
   const { getTaskById, toggleTaskStatus } = useTasks();
   const { colors } = useTheme();
 
