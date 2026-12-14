@@ -24,3 +24,9 @@ export function isOverdue(task: Task, now: Date = new Date()): boolean {
   const due = new Date(task.dueDate).getTime();
   return !Number.isNaN(due) && due < now.getTime();
 }
+
+export function getCompletionRatio(tasks: Task[]): number {
+  if (tasks.length === 0) return 0;
+  const { completed } = countByStatus(tasks);
+  return Math.min(1, Math.max(0, completed / tasks.length));
+}
