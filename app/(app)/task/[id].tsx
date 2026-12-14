@@ -3,20 +3,23 @@ import { router, useLocalSearchParams } from 'expo-router';
 import AppButton from '../../../src/components/ui/AppButton';
 import NotFoundView from '../../../src/components/ui/NotFoundView';
 import Screen from '../../../src/components/ui/Screen';
-import { useTasks } from '../../../src/hooks/useTasks';
+import { ErrorView, LoadingView } from '../../../src/components/ui/StateView';
+import { useTaskQuery, useUpdateTask } from '../../../src/features/tasks/useTasksQuery';
+import { ApiError } from '../../../src/api/auth';
 import { useTheme } from '../../../src/context/ThemeContext';
 import { spacing } from '../../../src/theme/spacing';
 import { PRIORITY_LABELS, STATUS_LABELS } from '../../../src/types/task';
 
 export default function TaskDetailsScreen() {
   const { id } = useLocalSearchParams<{id: string}>();
-  const { getTaskById, toggleTaskStatus } = useTasks();
+  const { data: task, isPending, isError, error, refetch } = useTaskQuery(id);
+  const updateTask = useUpdateTask();
   const { colors } = useTheme();
 
-  const task = getTaskById(id);
-
-  if (!task) {
-    return <NotFoundView />;
+  if (isPending) return <LoadingView />;
+  if (isError) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundView />;
+    return <ErrorView message={error.message} onRetry={refetch} />;
   }
 
   return (
@@ -42,9 +45,21 @@ export default function TaskDetailsScreen() {
       </View>
 
       <AppButton
-        title={task.status === 'completed' ? 'Вернуть в работу' : 'Отметить выполненной'}
+        title={
+          updateTask.isPending
+            ? 'Сохранение…'
+            : task.status === 'completed'
+              ? 'Вернуть в работу'
+              : 'Отметить выполненной'
+        }
         variant="success"
-        onPress={() => toggleTaskStatus(task.id)}
+        disabled={updateTask.isPending}
+        onPress={() =>
+          updateTask.mutate({
+            id: task.id,
+            input: { status: task.status === 'completed' ? 'active' : 'completed' },
+          })
+        }
         style={styles.btn}
       />
       <AppButton

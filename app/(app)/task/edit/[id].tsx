@@ -1,23 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { ApiError } from '../../../../src/api/auth';
 import TaskForm from '../../../../src/components/task/TaskForm';
 import NotFoundView from '../../../../src/components/ui/NotFoundView';
 import Screen from '../../../../src/components/ui/Screen';
-import { useTasks } from '../../../../src/hooks/useTasks';
+import { ErrorView, LoadingView } from '../../../../src/components/ui/StateView';
+import { useTaskQuery, useUpdateTask } from '../../../../src/features/tasks/useTasksQuery';
 import { CreateTaskInput } from '../../../../src/types/task';
 
 export default function EditTaskScreen() {
-  const { id } = useLocalSearchParams<{id: string}>();
-  const { getTaskById, updateTask } = useTasks();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: task, isPending, isError, error, refetch } = useTaskQuery(id);
+  const updateTask = useUpdateTask();
 
-  const task = getTaskById(id);
-
-  if (!task) {
-    return <NotFoundView />;
+  if (isPending) return <LoadingView />;
+  if (isError) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundView />;
+    return <ErrorView message={error.message} onRetry={refetch} />;
   }
 
   const handleSubmit = (values: CreateTaskInput) => {
-    updateTask(task.id, values);
-    router.back();
+    updateTask.mutate({ id: task.id, input: values }, { onSuccess: () => router.back() });
   };
 
   return (
@@ -29,7 +31,8 @@ export default function EditTaskScreen() {
           priority: task.priority,
           dueDate: task.dueDate,
         }}
-        submitLabel="Сохранить"
+        submitLabel={updateTask.isPending ? 'Сохранение…' : 'Сохранить'}
+        isSubmitting={updateTask.isPending}
         onSubmit={handleSubmit}
       />
     </Screen>

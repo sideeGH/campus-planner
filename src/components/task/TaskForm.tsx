@@ -13,9 +13,10 @@ interface Props {
   initialValues?: CreateTaskInput;
   submitLabel: string;
   onSubmit: (values: CreateTaskInput) => void;
+  isSubmitting?: boolean;
 }
 
-export default function TaskForm({ initialValues, submitLabel, onSubmit }: Props) {
+export default function TaskForm({ initialValues, submitLabel, onSubmit, isSubmitting = false }: Props) {
   const { colors } = useTheme();
   const [title, setTitle] = useState(initialValues?.title ?? '');
   const [subject, setSubject] = useState(initialValues?.subject ?? '');
@@ -25,6 +26,7 @@ export default function TaskForm({ initialValues, submitLabel, onSubmit }: Props
   const [dateError, setDateError] = useState('');
 
   const handleSubmit = () => {
+    if (isSubmitting) return;
     const date = dueDate.trim();
     const hasDateError = date !== '' && !DATE_RE.test(date);
     const hasError = title.trim() === '' || subject.trim() === '';
@@ -37,7 +39,7 @@ export default function TaskForm({ initialValues, submitLabel, onSubmit }: Props
       title: title.trim(),
       subject: subject.trim(),
       priority,
-      dueDate: date === '' ? undefined : date,
+      dueDate: date === '' ? null : date,
     });
   };
 
@@ -76,7 +78,7 @@ export default function TaskForm({ initialValues, submitLabel, onSubmit }: Props
 
       {error !== '' && <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>}
 
-      <AppButton title={submitLabel} onPress={handleSubmit} />
+      <AppButton title={submitLabel} onPress={handleSubmit} disabled={isSubmitting} />
     </View>
   );
 }

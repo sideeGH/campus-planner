@@ -9,6 +9,7 @@ import {
 } from 'react';
 import * as authApi from '../api/auth';
 import { ApiError, Credentials, User } from '../api/auth';
+import { queryClient, setUnauthorizedHandler } from '../api/queryClient';
 import { readToken, removeToken, saveToken } from './authStorage';
 
 interface AuthContextValue {
@@ -64,7 +65,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await removeToken();
     setAccessToken(null);
     setUser(null);
+    queryClient.clear();
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(signOut);
+    return () => setUnauthorizedHandler(null);
+  }, [signOut]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
