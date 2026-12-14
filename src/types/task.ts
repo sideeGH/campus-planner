@@ -1,3 +1,4 @@
+export type TaskStatus = 'active' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
 
 export interface Task {
@@ -5,17 +6,23 @@ export interface Task {
   title: string;
   subject: string;
   priority: TaskPriority;
-  isCompleted: boolean;
+  status: TaskStatus;
+  createdAt: string;
+  dueDate?: string;
 }
 
-export interface TaskFormValues {
-  title: string;
-  subject: string;
-  priority: TaskPriority;
-}
+export type CreateTaskInput = Omit<Task, 'id' | 'createdAt' | 'status'>;
+export type UpdateTaskInput = Partial<CreateTaskInput> & {
+  status?: TaskStatus;
+};
 
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Низкий',
   medium: 'Средний',
   high: 'Высокий',
+};
+
+export const STATUS_LABELS: Record<TaskStatus, string> = {
+  active: 'Не выполнена',
+  completed: 'Выполнена',
 };

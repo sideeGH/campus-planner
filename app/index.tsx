@@ -1,25 +1,30 @@
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import { useMemo } from 'react';
+import { Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { router, Stack } from 'expo-router';
-import TaskCard from '../src/components/TaskCard';
-import { useTasks } from '../src/context/TasksContext';
+import TaskCard from '../src/components/task/TaskCard';
+import AppButton from '../src/components/ui/AppButton';
+import EmptyState from '../src/components/ui/EmptyState';
+import Screen from '../src/components/ui/Screen';
+import { useTasks } from '../src/hooks/useTasks';
 import { useTheme } from '../src/context/ThemeContext';
+import { spacing } from '../src/theme/spacing';
+import { countByStatus, sortByPriority } from '../src/utils/task';
 
 export default function TaskListScreen() {
-  const { tasks, toggleTask, deleteTask } = useTasks();
+  const { tasks, toggleTaskStatus, removeTask } = useTasks();
   const { colors } = useTheme();
 
-  const totalCount = tasks.length;
-  const completedCount = tasks.filter((task) => task.isCompleted).length;
+  const { active, completed } = countByStatus(tasks);
+  const sortedTasks = useMemo(() => sortByPriority(tasks), [tasks]);
 
   const openTask = (id: string) => {
-    router.push({
-      pathname: '/task/[id]',
-      params: { id },
-    });
+    router.push({ pathname: '/task/[id]', params: { id } });
   };
 
+  const addTask = () => router.push('/task/new');
+
   return (
-    <View style={styles.content}>
+    <Screen>
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -31,45 +36,38 @@ export default function TaskListScreen() {
       />
 
       <Text style={[styles.stats, { color: colors.textSecondary }]}>
-        Всего задач: {totalCount} | Выполнено: {completedCount}
+        Активных: {active} | Выполнено: {completed}
       </Text>
 
-      <Pressable
-        style={[styles.addBtn, { backgroundColor: colors.primary }]}
-        onPress={() => router.push('/task/new')}
-      >
-        <Text style={[styles.addText, { color: colors.onAccent }]}>+ Добавить задачу</Text>
-      </Pressable>
+      <AppButton title="+ Добавить задачу" onPress={addTask} style={styles.addBtn} />
 
       <FlatList
-        data={tasks}
+        data={sortedTasks}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <TaskCard
             task={item}
             onPress={openTask}
-            onToggle={toggleTask}
-            onDelete={deleteTask}
+            onToggle={toggleTaskStatus}
+            onDelete={removeTask}
           />
         )}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>Список пока пуст</Text>
+          <EmptyState
+            icon="📋"
+            title="Список пока пуст"
+            description="Добавьте первую задачу"
+            actionLabel="Добавить"
+            onAction={addTask}
+          />
         }
       />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, padding: 16 },
-  headerLink: { fontSize: 16, fontWeight: '600', marginRight: 8 },
-  stats: { fontSize: 14, marginBottom: 12 },
-  addBtn: {
-    padding: 12,
-    borderRadius: 6,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  addText: { fontWeight: 'bold' },
-  empty: { textAlign: 'center', marginTop: 24, fontSize: 16 },
+  headerLink: { fontSize: 16, fontWeight: '600', marginRight: spacing.sm },
+  stats: { fontSize: 14, marginBottom: spacing.sm + 4 },
+  addBtn: { marginBottom: spacing.sm + 4 },
 });

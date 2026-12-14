@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { palettes } from '../theme/palettes';
+import { palettes } from '../theme/colors';
 import { loadTheme, saveTheme } from '../storage/themeStorage';
 import { ThemeColors, ThemeName } from '../types/theme';
 

@@ -1,77 +1,61 @@
-import {
-  createContext,
-  ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react';
-import { Task, TaskFormValues } from '../types/task';
+import { createContext, ReactNode, useCallback, useMemo, useState } from 'react';
+import { CreateTaskInput, Task, UpdateTaskInput } from '../types/task';
 
 const initialTasks: Task[] = [
-  { id: '1', title: 'Lab1', subject: 'Мобильная разработка', priority: 'high', isCompleted: false },
-  { id: '2', title: 'Решить задачи по матрицам', subject: 'Математика', priority: 'medium', isCompleted: true },
-  { id: '3', title: 'Прочитать главу 4', subject: 'История', priority: 'low', isCompleted: false },
+  { id: '1', title: 'Lab1', subject: 'Мобильная разработка', priority: 'high', status: 'active', createdAt: '2026-09-01T10:00:00.000Z' },
+  { id: '2', title: 'Решить задачи по матрицам', subject: 'Математика', priority: 'medium', status: 'completed', createdAt: '2026-09-02T10:00:00.000Z' },
+  { id: '3', title: 'Прочитать главу 4', subject: 'История', priority: 'low', status: 'active', createdAt: '2026-09-03T10:00:00.000Z' },
 ];
 
-interface TasksContextValue {
+export interface TasksContextValue {
   tasks: Task[];
   getTaskById: (id: string) => Task | undefined;
-  addTask: (values: TaskFormValues) => void;
-  updateTask: (id: string, values: TaskFormValues) => void;
-  toggleTask: (id: string) => void;
-  deleteTask: (id: string) => void;
+  createTask: (input: CreateTaskInput) => void;
+  updateTask: (id: string, input: UpdateTaskInput) => void;
+  removeTask: (id: string) => void;
+  toggleTaskStatus: (id: string) => void;
 }
 
-const TasksContext = createContext<TasksContextValue | null>(null);
+export const TasksContext = createContext<TasksContextValue | null>(null);
 
 export function TasksProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
 
   const getTaskById = useCallback(
-    (id: string) => tasks.find((task) => task.id === id),
+    (id: string) => tasks.find((t) => t.id === id),
     [tasks]
   );
 
-  const addTask = useCallback((values: TaskFormValues) => {
-    const newTask: Task = {
+  const createTask = useCallback((input: CreateTaskInput) => {
+    const task: Task = {
+      ...input,
       id: String(Date.now()),
-      ...values,
-      isCompleted: false,
+      status: 'active',
+      createdAt: new Date().toISOString(),
     };
-    setTasks((prev) => [...prev, newTask]);
+    setTasks((prev) => [...prev, task]);
   }, []);
 
-  const updateTask = useCallback((id: string, values: TaskFormValues) => {
-    setTasks((prev) =>
-      prev.map((task) => (task.id === id ? { ...task, ...values } : task))
-    );
+  const updateTask = useCallback((id: string, input: UpdateTaskInput) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...input } : t)));
   }, []);
 
-  const toggleTask = useCallback((id: string) => {
+  const removeTask = useCallback((id: string) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const toggleTaskStatus = useCallback((id: string) => {
     setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, isCompleted: !task.isCompleted } : task
+      prev.map((t) =>
+        t.id === id ? { ...t, status: t.status === 'active' ? 'completed' : 'active' } : t
       )
     );
   }, []);
 
-  const deleteTask = useCallback((id: string) => {
-    setTasks((prev) => prev.filter((task) => task.id !== id));
-  }, []);
-
   const value = useMemo<TasksContextValue>(
-    () => ({ tasks, getTaskById, addTask, updateTask, toggleTask, deleteTask }),
-    [tasks, getTaskById, addTask, updateTask, toggleTask, deleteTask]
+    () => ({ tasks, getTaskById, createTask, updateTask, removeTask, toggleTaskStatus }),
+    [tasks, getTaskById, createTask, updateTask, removeTask, toggleTaskStatus]
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
-}
-
-export function useTasks(): TasksContextValue {
-  const context = useContext(TasksContext);
-  if (!context) {
-    throw new Error('useTasks должен использоваться внутри TasksProvider');
-  }
-  return context;
 }

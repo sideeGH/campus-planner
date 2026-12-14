@@ -1,13 +1,17 @@
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import NotFoundView from '../../src/components/NotFoundView';
-import { useTasks } from '../../src/context/TasksContext';
+import AppButton from '../../src/components/ui/AppButton';
+import NotFoundView from '../../src/components/ui/NotFoundView';
+import Screen from '../../src/components/ui/Screen';
+import { useTasks } from '../../src/hooks/useTasks';
 import { useTheme } from '../../src/context/ThemeContext';
-import { PRIORITY_LABELS } from '../../src/types/task';
+import { spacing } from '../../src/theme/spacing';
+import { TaskRouteParams } from '../../src/types/navigation';
+import { PRIORITY_LABELS, STATUS_LABELS } from '../../src/types/task';
 
 export default function TaskDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { getTaskById, toggleTask } = useTasks();
+  const { id } = useLocalSearchParams<TaskRouteParams>();
+  const { getTaskById, toggleTaskStatus } = useTasks();
   const { colors } = useTheme();
 
   const task = getTaskById(id);
@@ -17,7 +21,7 @@ export default function TaskDetailsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <Screen scroll>
       <View style={[styles.card, { backgroundColor: colors.card }]}>
         <Text style={[styles.title, { color: colors.text }]}>{task.title}</Text>
 
@@ -28,41 +32,35 @@ export default function TaskDetailsScreen() {
         <Text style={[styles.value, { color: colors.text }]}>{PRIORITY_LABELS[task.priority]}</Text>
 
         <Text style={[styles.label, { color: colors.textSecondary }]}>Статус</Text>
-        <Text style={[styles.value, { color: colors.text }]}>
-          {task.isCompleted ? 'Выполнена' : 'Не выполнена'}
-        </Text>
+        <Text style={[styles.value, { color: colors.text }]}>{STATUS_LABELS[task.status]}</Text>
+
+        {task.dueDate ? (
+          <>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Срок</Text>
+            <Text style={[styles.value, { color: colors.text }]}>{task.dueDate}</Text>
+          </>
+        ) : null}
       </View>
 
-      <Pressable
-        style={[styles.btn, { backgroundColor: colors.success }]}
-        onPress={() => toggleTask(task.id)}
-      >
-        <Text style={[styles.btnText, { color: colors.onAccent }]}>
-          {task.isCompleted ? 'Вернуть в работу' : 'Отметить выполненной'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        style={[styles.btn, { backgroundColor: colors.primary }]}
-        onPress={() =>
-          router.push({
-            pathname: '/task/edit/[id]',
-            params: { id: task.id },
-          })
-        }
-      >
-        <Text style={[styles.btnText, { color: colors.onAccent }]}>Редактировать</Text>
-      </Pressable>
-    </ScrollView>
+      <AppButton
+        title={task.status === 'completed' ? 'Вернуть в работу' : 'Отметить выполненной'}
+        variant="success"
+        onPress={() => toggleTaskStatus(task.id)}
+        style={styles.btn}
+      />
+      <AppButton
+        title="Редактировать"
+        onPress={() => router.push({ pathname: '/task/edit/[id]', params: { id: task.id } })}
+        style={styles.btn}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
-  card: { borderRadius: 10, padding: 16, marginBottom: 16 },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 8 },
-  label: { fontSize: 13, marginTop: 12 },
+  card: { borderRadius: 10, padding: spacing.md, marginBottom: spacing.md },
+  title: { fontSize: 22, fontWeight: 'bold', marginBottom: spacing.sm },
+  label: { fontSize: 13, marginTop: spacing.sm + 4 },
   value: { fontSize: 16, marginTop: 2 },
-  btn: { padding: 12, borderRadius: 6, alignItems: 'center', marginBottom: 10 },
-  btnText: { fontWeight: 'bold' },
+  btn: { marginBottom: 10 },
 });
