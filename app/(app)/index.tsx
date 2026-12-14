@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Text, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Text, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import TaskCard from '../../src/components/task/TaskCard';
 import AppButton from '../../src/components/ui/AppButton';
@@ -14,18 +14,48 @@ import {
   useUpdateTask,
 } from '../../src/features/tasks/useTasksQuery';
 import { spacing } from '../../src/theme/spacing';
-import { countByStatus, getCompletionRatio, sortByPriority } from '../../src/utils/task';
+import { TaskStatus } from '../../src/types/task';
+import { getErrorMessage } from '../../src/utils/errors';
+import {
+  countByStatus,
+  filterByStatus,
+  getCompletionRatio,
+  sortByDueDate,
+  sortByPriority,
+} from '../../src/utils/task';
+
+type StatusFilter = TaskStatus | 'all';
+type SortMode = 'priority' | 'dueDate';
+
+const FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Все' },
+  { value: 'active', label: 'Активные' },
+  { value: 'completed', label: 'Выполненные' },
+];
+
+const SORTS: { value: SortMode; label: string }[] = [
+  { value: 'priority', label: 'По приоритету' },
+  { value: 'dueDate', label: 'По сроку' },
+];
 
 export default function TaskListScreen() {
   const { colors } = useTheme();
-  const { data, isPending, isError, error, refetch, isRefetching } = useTasksQuery();
+  const { data, isPending, isError, error, refetch } = useTasksQuery();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
+
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [sort, setSort] = useState<SortMode>('priority');
+  const [refreshing, setRefreshing] = useState(false);
 
   const tasks = data ?? [];
   const { active, completed } = countByStatus(tasks);
   const ratio = getCompletionRatio(tasks);
-  const sortedTasks = useMemo(() => sortByPriority(data ?? []), [data]);
+
+  const visibleTasks = useMemo(() => {
+    const filtered = filterByStatus(data ?? [], filter);
+    return sort === 'priority' ? sortByPriority(filtered) : sortByDueDate(filtered);
+  }, [data, filter, sort]);
 
   const openTask = (id: string) => {
     router.push({ pathname: '/task/[id]', params: { id } });
@@ -42,11 +72,17 @@ export default function TaskListScreen() {
     });
   };
 
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+
   let content;
   if (isPending) {
     content = <LoadingView />;
   } else if (isError) {
-    content = <ErrorView message={error.message} onRetry={refetch} />;
+    content = <ErrorView message={getErrorMessage(error)} onRetry={refetch} />;
   } else {
     content = (
       <>
@@ -59,6 +95,30 @@ export default function TaskListScreen() {
         </Text>
         <ProgressBar value={ratio} />
 
+        <View style={styles.row}>
+          {FILTERS.map((item) => (
+            <AppButton
+              key={item.value}
+              title={item.label}
+              variant={filter === item.value ? 'primary' : 'secondary'}
+              onPress={() => setFilter(item.value)}
+              style={styles.chip}
+            />
+          ))}
+        </View>
+
+        <View style={styles.row}>
+          {SORTS.map((item) => (
+            <AppButton
+              key={item.value}
+              title={item.label}
+              variant={sort === item.value ? 'primary' : 'secondary'}
+              onPress={() => setSort(item.value)}
+              style={styles.chip}
+            />
+          ))}
+        </View>
+
         {updateTask.isPending || deleteTask.isPending ? (
           <Text style={[styles.stats, { color: colors.textSecondary }]}>
             {deleteTask.isPending ? 'Удаление…' : 'Сохранение…'}
@@ -68,9 +128,9 @@ export default function TaskListScreen() {
         <AppButton title="+ Добавить задачу" onPress={addTask} style={styles.addBtn} />
 
         <FlatList
-          data={sortedTasks}
+          data={visibleTasks}
           keyExtractor={(item) => item.id}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           renderItem={({ item }) => (
             <TaskCard
               task={item}
@@ -80,13 +140,21 @@ export default function TaskListScreen() {
             />
           )}
           ListEmptyComponent={
-            <EmptyState
-              icon="📋"
-              title="Список пока пуст"
-              description="Добавьте первую задачу"
-              actionLabel="Добавить"
-              onAction={addTask}
-            />
+            tasks.length > 0 ? (
+              <EmptyState
+                icon="🔍"
+                title="Нет подходящих задач"
+                description="Измените фильтр"
+              />
+            ) : (
+              <EmptyState
+                icon="📋"
+                title="Список пока пуст"
+                description="Добавьте первую задачу"
+                actionLabel="Добавить"
+                onAction={addTask}
+              />
+            )
           }
         />
       </>
@@ -113,5 +181,7 @@ const styles = StyleSheet.create({
   headerLink: { fontSize: 16, fontWeight: '600', marginRight: spacing.sm },
   stats: { fontSize: 14, marginBottom: spacing.sm },
   progressLabel: { fontSize: 14, fontWeight: '600', marginBottom: spacing.xs },
-  addBtn: { marginTop: spacing.md, marginBottom: spacing.sm + 4 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm },
+  chip: { marginRight: spacing.sm, marginBottom: spacing.xs },
+  addBtn: { marginTop: spacing.sm, marginBottom: spacing.sm + 4 },
 });

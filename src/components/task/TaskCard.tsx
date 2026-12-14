@@ -160,7 +160,7 @@ export default function TaskCard({ task, onPress, onToggle, onDelete }: Props) {
               <AppButton
                 title="Удалить"
                 variant="danger"
-                onPress={() => onDelete(task.id)}
+                onPress={confirmDelete}
                 style={styles.deleteBtn}
               />
             </View>

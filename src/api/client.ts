@@ -7,6 +7,8 @@ interface Options {
   body?: unknown;
 }
 
+// Защищённый запрос: добавляет Bearer-токен, проверяет response.ok,
+// при ошибке бросает ApiError со статусом.
 export async function apiRequest<T>(
   path: string,
   token: string,
@@ -35,6 +37,7 @@ export async function apiRequest<T>(
     throw new ApiError(message, response.status);
   }
 
+  // 204 No Content: тела нет, json() вызывать нельзя
   if (response.status === 204) return undefined as T;
 
   return response.json() as Promise<T>;

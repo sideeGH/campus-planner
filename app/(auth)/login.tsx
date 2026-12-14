@@ -6,6 +6,7 @@ import Screen from '../../src/components/ui/Screen';
 import { ApiError } from '../../src/api/auth';
 import { useAuth } from '../../src/auth/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
+import { getErrorMessage } from '../../src/utils/errors';
 import { spacing } from '../../src/theme/spacing';
 
 export default function LoginScreen() {
@@ -30,7 +31,11 @@ export default function LoginScreen() {
       await signIn({ login: login.trim(), password: password.trim() });
       // переход в (app) выполняет корневой layout
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Не удалось выполнить вход.');
+      setError(
+        e instanceof ApiError && e.status === 401
+          ? 'Неверный логин или пароль.'
+          : getErrorMessage(e)
+      );
       setIsSubmitting(false);
     }
   };

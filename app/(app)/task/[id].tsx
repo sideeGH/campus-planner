@@ -6,6 +6,7 @@ import Screen from '../../../src/components/ui/Screen';
 import { ErrorView, LoadingView } from '../../../src/components/ui/StateView';
 import { useTaskQuery, useUpdateTask } from '../../../src/features/tasks/useTasksQuery';
 import { ApiError } from '../../../src/api/auth';
+import { getErrorMessage } from '../../../src/utils/errors';
 import { useTheme } from '../../../src/context/ThemeContext';
 import { spacing } from '../../../src/theme/spacing';
 import { PRIORITY_LABELS, STATUS_LABELS } from '../../../src/types/task';
@@ -19,7 +20,7 @@ export default function TaskDetailsScreen() {
   if (isPending) return <LoadingView />;
   if (isError) {
     if (error instanceof ApiError && error.status === 404) return <NotFoundView />;
-    return <ErrorView message={error.message} onRetry={refetch} />;
+    return <ErrorView message={getErrorMessage(error)} onRetry={refetch} />;
   }
 
   return (

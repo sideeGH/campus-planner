@@ -4,10 +4,12 @@ import { ApiError } from '../../api/auth';
 import * as tasksApi from '../../api/tasks';
 import { useAuth } from '../../auth/AuthContext';
 import { CreateTaskInput, UpdateTaskInput } from '../../types/task';
+import { getErrorMessage } from '../../utils/errors';
 
 function showError(error: Error) {
+  // при 401 сессия завершается глобально, окно не нужно
   if (error instanceof ApiError && error.status === 401) return;
-  Alert.alert('Ошибка', error.message);
+  Alert.alert('Ошибка', getErrorMessage(error));
 }
 
 export function useTasksQuery() {
@@ -48,6 +50,7 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateTaskInput }) =>
       tasksApi.updateTask(id, input, accessToken!),
+    // ключ ['tasks', userId] — префикс: обновит и список, и детали
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tasks', user?.id] }),
     onError: showError,
   });

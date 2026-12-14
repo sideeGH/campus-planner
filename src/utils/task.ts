@@ -15,6 +15,15 @@ export function sortByPriority(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
 }
 
+export function sortByDueDate(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    if (a.dueDate === b.dueDate) return 0;
+    if (!a.dueDate) return 1; // без срока — в конец
+    if (!b.dueDate) return -1;
+    return a.dueDate < b.dueDate ? -1 : 1;
+  });
+}
+
 export function filterByStatus(tasks: Task[], status: TaskStatus | 'all'): Task[] {
   return status === 'all' ? tasks : tasks.filter((t) => t.status === status);
 }
